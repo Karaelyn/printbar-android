@@ -1,0 +1,57 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows.yml"
+  pull_request:
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $m = Select-String -Path windows/src/Program.cs -Pattern 'AssemblyVersion\("(\d+)\.(\d+)\.(\d+)'
+          $g = $m.Matches[0].Groups
+          $v = if ($g[3].Value -eq '0') { "$($g[1].Value).$($g[2].Value)" } else { "$($g[1].Value).$($g[2].Value).$($g[3].Value)" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build
+        run: dotnet build windows/PrintBar.csproj -c Release -o windows/out
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path pkg/PrintBar | Out-Null
+          Copy-Item windows/out/PrintBar.exe pkg/PrintBar/
+          Copy-Item windows/LISEZMOI.md pkg/PrintBar/
+          Compress-Archive -Path pkg/PrintBar -DestinationPath "PrintBar-Windows-v$v.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrintBar-Windows-v${{ steps.ver.outputs.version }}
+          path: PrintBar-Windows-v*.zip
+
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-v${{ steps.ver.outputs.version }}
+          name: PrintBar Windows v${{ steps.ver.outputs.version }}
+          files: PrintBar-Windows-v*.zip
+          make_latest: false

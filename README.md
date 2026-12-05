@@ -1,4 +1,10 @@
-# PrintBar Android
+# PrintBar
+
+Avancement des imprimantes 3D Cosmyx (API CosmOS) :
+- **Windows** : dans la barre des tâches Windows 11 — sources et doc dans [`windows/`](windows/LISEZMOI.md), releases `windows-vX.Y`.
+- **Android** : dans une notification (ci-dessous), releases `vX.Y.Z`.
+
+## PrintBar Android
 
 Avancement des imprimantes 3D (API CosmOS) dans une notification Android unique, calquée sur PrintBar PC : un segment par machine (nom, %, barre, temps restant + heure de fin), et une carte de détail par machine quand on déplie.
 
